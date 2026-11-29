@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دراجات كركر - حلب</title>
+  <link rel="icon" href="logo.png">
+
+  <style>
+    * { box-sizing: border-box; font-family: system-ui; }
+    body {
+      margin: 0;
+      background: #f3f5f7;
+      color: #111;
+      padding-bottom: 20px;
+    }
+    img { pointer-events: none; }
+
+    /* ===== الهيدر الكحلي ===== */
+    header {
+      background: #0a1930;
+      color: #fff;
+      padding: 18px 16px 20px;
+    }
+    .head-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 52px;
+      height: 52px;
+      background: #fff;
+      color: #0a1930;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .head-top h1 { margin: 0; font-size: 22px; }
+    .head-top p { margin: 2px 0 0; color: #cbd5e1; font-size: 14px; }
+
+    .head-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .head-btns button {
+      flex: 1;
+      background: #1a2f4d;
+      border: 1px solid #2a4566;
+      color: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* ===== البحث ===== */
+    .search { padding: 14px 16px 0; }
+    .search-box {
+      background: #fff;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      padding: 13px 14px;
+      gap: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .search-box input {
+      border: 0;
+      outline: none;
+      width: 100%;
+      font-size: 15px;
+      background: transparent;
+    }
+    .search-box span { color: #666; }
+
+    /* ===== الفلاتر ===== */
+    .filters {
+      display: flex;
+      gap: 8px;
+      padding: 14px 16px;
+    }
+    .filters button {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filters button.active {
+      background: #0a1930;
+      color: #fff;
+      border-color: #0a1930;
+    }
+
+    /* ===== المنتجات ===== */
+    .section {
+      padding: 0 16px 8px;
+      font-size: 19px;
+      font-weight: 800;
+      text-align: right;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+      position: relative;
+    }
+    .card img {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+    }
+    .expand {
+      position: absolute;
+      top: 8px; left: 8px;
+      background: rgba(0,0,0,.45);
+      color: #fff;
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .card .info { padding: 12px; text-align: center; }
+    .card b { font-size: 15px; }
+    .card .price { color: #555; font-size: 13px; margin-top: 4px; }
+
+    /* ===== اذا ما في منتجات ===== */
+    .empty {
+      text-align: center;
+      color: #888;
+      padding: 60px 20px;
+    }
+    .empty .box { font-size: 60px; color: #cbd5e1; }
+
+    footer {
+      text-align: center;
+      color: #888;
+      font-size: 13px;
+      padding: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- الهيدر -->
+  <header>
+    <div class="head-top">
+      <div style="flex:1">
+        <h1>دراجات كركر</h1>
+        <p>حلب</p>
+      </div>
+      <div class="avatar">د</div>
+    </div>
+    <div class="head-btns">
+      <button onclick="contact()">💬 تواصل</button>
+      <button onclick="share()">مشاركة 🔗</button>
+    </div>
+  </header>
+
+  <!-- البحث -->
+  <div class="search">
+    <div class="search-box">
+      <input id="searchInput" placeholder="ابحث عن منتج" oninput="render()">
+      <span>🔍</span>
+    </div>
+  </div>
+
+  <!-- الفلاتر -->
+  <div class="filters">
+    <button id="f-all" class="active" onclick="setFilter('all')">الكل</button>
+    <button id="f-product" onclick="setFilter('product')">منتجاتنا</button>
+    <button id="f-offer" onclick="setFilter('offer')">عروض</button>
+  </div>
+
+  <!-- عنوان القسم -->
+  <div class="section" id="sectionTitle">منتجاتنا</div>
+
+  <!-- هون بيطلعو المنتجات -->
+  <div id="grid" class="grid"></div>
+
+  <!-- هاد بيطلع بس اذا ما في منتجات -->
+  <div id="empty" class="empty" style="display:none">
+    <div class="box">📦</div>
+    <p>لا يوجد منتجات</p>
+  </div>
+
+  <footer>دراجات كركر © حلب - جميع الحقوق محفوظة</footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvQyaT3FP2URjPvrt2m5-glJI4nuHZDz0",
+      authDomain: "krkr-ee188.firebaseapp.com",
+      projectId: "krkr-ee188",
+      storageBucket: "krkr-ee188.firebasestorage.app",
+      messagingSenderId: "822781344693",
+      appId: "1:822781344693:web:6465801627e1f40d4ef7fc"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let all = [];
+    let filter = 'all';
+
+    async function load(){
+      const snap = await getDocs(collection(db,"products"));
+      all = snap.docs.map(d=>({id:d.id,...d.data()}));
+      render();
+    }
+
+    window.render = ()=>{
+      const q = (document.getElementById('searchInput').value||'').trim();
+      let list = all.filter(p=>{
+        if(filter!='all' && p.cat!=filter) return false;
+        if(q && !p.name.includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('sectionTitle').textContent = filter=='offer' ? 'عروض' : 'منتجاتنا';
+      document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+
+      document.getElementById('grid').innerHTML = list.map(p=>`
+        <div class="card">
+          <div class="expand">⤢</div>
+          <img src="${p.img}">
+          <div class="info">
+            <b>${p.name}</b>
+            <div class="price">${p.priceType=='ask' ? 'السعر عند الطلب' : p.price}</div>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.setFilter = (f)=>{
+      filter = f;
+      document.getElementById('f-all').classList.toggle('active', f=='all');
+      document.getElementById('f-product').classList.toggle('active', f=='product');
+      document.getElementById('f-offer').classList.toggle('active', f=='offer');
+      render();
+    };
+
+    window.contact = ()=>{
+      const num = "963955241144";
+      const msg = encodeURIComponent('مرحبا دراجات كركر');
+      window.location.href = 'https://api.whatsapp.com/send?phone=' + num + '&text=' + msg;
+    };
+
+    window.share = ()=>{
+      const url = location.href;
+      if(navigator.share) navigator.share({title:'دراجات كركر', url});
+      else {
+        navigator.clipboard.writeText(url);
+        alert('تم نسخ رابط الموقع ✅');
+      }
+    };
+
+    load();
+  </script>
+
+</body>
+</html>
