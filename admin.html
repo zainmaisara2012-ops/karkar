@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أدمن كركر</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+body{margin:0;background:#0f172a;color:#fff;padding:16px}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;margin:6px 0;-webkit-user-select:text!important;user-select:text!important}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;background:#22c55e;font-weight:800;cursor:pointer;margin:6px 0}
+.card{background:#fff;color:#000;border-radius:16px;padding:10px;margin:10px 0;text-align:center}
+.card img{width:100%;height:200px;object-fit:cover;border-radius:12px;pointer-events:none}
+.row{display:flex;gap:8px}
+.row button{flex:1}
+.edit{background:#2563eb!important}
+.del{background:#ef4444!important}
+.uploadBox{border:2px dashed #64748b;border-radius:14px;padding:16px;text-align:center;background:#1e293b;cursor:pointer;margin:6px 0}
+.uploadBox img{width:100%;max-height:220px;object-fit:cover;border-radius:10px;display:none}
+</style>
+</head>
+<body oncontextmenu="return false" oncopy="return false">
+<div id="login"><h2 style="text-align:center">🛵 أدمن دراجات كركر</h2><input id="pass" type="password" placeholder="كلمة السر"><button class="btn" onclick="login()">دخول</button><p id="err" style="color:#f87171;text-align:center"></p></div>
+<div id="panel" style="display:none">
+<h3 id="formTitle">➕ إضافة منتج</h3>
+<input id="name" placeholder="اسم المنتج">
+<input id="specs" placeholder="المواصفات">
+
+<div class="uploadBox" onclick="document.getElementById('fileInput').click()">
+  <div id="uploadText">📸 اضغط هون واختار صورة من التلفون<br><small style="color:#94a3b8">من الاستديو أو صوّر مباشرة</small></div>
+  <img id="preview">
+  <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none">
+</div>
+
+<select id="cat"><option value="product">منتجاتنا</option><option value="offer">عروض 🔥</option></select>
+<select id="priceType" onchange="togglePrice()"><option value="ask">السعر عند الطلب</option><option value="fixed">سعر ثابت</option></select>
+<input id="price" placeholder="السعر" style="display:none">
+<button class="btn" id="saveBtn" onclick="save()">حفظ المنتج ✅</button>
+<button class="btn" id="cancelBtn" onclick="cancelEdit()" style="display:none;background:#64748b">إلغاء التعديل</button>
+<h3>📦 المنتجات</h3><div id="list"></div>
+</div>
+<script>
+document.addEventListener('copy',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('selectstart',e=>{ if(e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT') e.preventDefault(); });
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, getDocs, addDoc, deleteDoc, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAvQyaT3FP2URjPvrt2m5-glJI4nuHZDz0",
+  authDomain: "krkr-ee188.firebaseapp.com",
+  projectId: "krkr-ee188",
+  storageBucket: "krkr-ee188.firebasestorage.app",
+  messagingSenderId: "822781344693",
+  appId: "1:822781344693:web:6465801627e1f40d4ef7fc"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const PASS="karkar123";
+let editId=null;
+let cache=[];
+let selectedImage="";
+
+document.getElementById('fileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    // تصغير الصورة مشان ما تثقل فايربيس
+    const img = new Image();
+    img.onload = ()=>{
+      const canvas = document.createElement('canvas');
+      const max = 800;
+      let w = img.width, h = img.height;
+      if(w > max){ h = h * max / w; w = max; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      selectedImage = canvas.toDataURL('image/jpeg', 0.75);
+      document.getElementById('preview').src = selectedImage;
+      document.getElementById('preview').style.display='block';
+      document.getElementById('uploadText').innerHTML='✅ تم اختيار الصورة - اضغط لتغييرها';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+window.login=()=>{ if(document.getElementById('pass').value==PASS){ document.getElementById('login').style.display='none'; document.getElementById('panel').style.display='block'; render(); } else document.getElementById('err').textContent='كلمة السر غلط'; };
+window.togglePrice=()=>{ document.getElementById('price').style.display=document.getElementById('priceType').value=='fixed'?'block':'none'; };
+window.save=async()=>{
+  const name=document.getElementById('name').value.trim();
+  const specs=document.getElementById('specs').value.trim();
+  const cat=document.getElementById('cat').value;
+  const priceType=document.getElementById('priceType').value;
+  const price=document.getElementById('price').value.trim();
+  if(!name) return alert('حط اسم المنتج');
+  if(!selectedImage && !editId) return alert('اختار صورة من التلفون أولاً 📸');
+  const data={name,specs,cat,priceType,price:price||''};
+  if(selectedImage) data.img = selectedImage;
+  if(editId){ await updateDoc(doc(db,"products",editId),data); alert('تم التعديل ✅'); }
+  else { await addDoc(collection(db,"products"),{...data,date:Date.now()}); alert('تم الحفظ ✅'); }
+  cancelEdit(); render();
+};
+window.edit=(id)=>{
+  const p=cache.find(x=>x.id==id); if(!p) return;
+  editId=id;
+  document.getElementById('name').value=p.name;
+  document.getElementById('specs').value=p.specs||'';
+  document.getElementById('cat').value=p.cat;
+  document.getElementById('priceType').value=p.priceType;
+  document.getElementById('price').value=p.price||'';
+  selectedImage = "";
+  document.getElementById('preview').src = p.img;
+  document.getElementById('preview').style.display='block';
+  document.getElementById('uploadText').innerHTML='الصورة الحالية - اضغط لتغييرها بصورة من التلفون';
+  togglePrice();
+  document.getElementById('formTitle').textContent='✏️ تعديل منتج';
+  document.getElementById('saveBtn').textContent='حفظ التعديل ✅';
+  document.getElementById('cancelBtn').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.cancelEdit=()=>{ editId=null; selectedImage=""; document.getElementById('name').value=''; document.getElementById('specs').value=''; document.getElementById('price').value=''; document.getElementById('preview').style.display='none'; document.getElementById('uploadText').innerHTML='📸 اضغط هون واختار صورة من التلفون<br><small style="color:#94a3b8">من الاستديو أو صوّر مباشرة</small>'; document.getElementById('fileInput').value=''; document.getElementById('formTitle').textContent='➕ إضافة منتج'; document.getElementById('saveBtn').textContent='حفظ المنتج ✅'; document.getElementById('cancelBtn').style.display='none'; };
+window.del=async(id)=>{ if(!confirm('حذف؟')) return; await deleteDoc(doc(db,"products",id)); render(); };
+async function render(){ const snap=await getDocs(collection(db,"products")); cache=snap.docs.map(d=>({id:d.id,...d.data()})); document.getElementById('list').innerHTML=cache.map(p=>`<div class="card"><img src="${p.img}"><b>${p.name}</b><br>${p.specs}<br>${p.cat=='offer'?'🔥 عرض':'منتج'} - ${p.priceType=='ask'?'السعر عند الطلب':p.price}<br><div class="row"><button class="btn edit" onclick="edit('${p.id}')">✏️ تعديل</button><button class="btn del" onclick="del('${p.id}')">🗑️ حذف</button></div></div>`).join('')||'لا منتجات'; }
+</script>
+</body>
+</html>
